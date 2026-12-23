@@ -20,8 +20,10 @@ function loadEnv(file) {
 
 const ROOT = __dirname;
 loadEnv(path.join(ROOT, '.env'));
-const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '127.0.0.1';
+// Render supplies PORT and requires the server to bind to 0.0.0.0.
+// For local-only development, set HOST=127.0.0.1 in your .env file.
+const PORT = Number(process.env.PORT || 10000);
+const HOST = process.env.HOST || '0.0.0.0';
 const API_KEY = process.env.MAIL7_API_KEY || '';
 const DATA_FILE = path.join(ROOT, 'data.json');
 const PUBLIC_DIR = path.join(ROOT, 'public');

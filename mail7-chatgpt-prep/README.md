@@ -1,56 +1,58 @@
 # Inboxly — Mail7 TempMail Dashboard
 
-Eine lokal ausführbare Website für temporäre E-Mail-Adressen mit Mail7. Nutzer erstellen eine Inbox, kopieren die Adresse, öffnen die offizielle ChatGPT-Registrierung und sehen eingehende E-Mails samt automatisch erkannten OTP-Codes und Bestätigungslinks.
+Eine lokal ausführbare und auf Render hostbare Website für temporäre E-Mail-Adressen mit Mail7. Nutzer erstellen eine Inbox, kopieren die Adresse, öffnen die offizielle ChatGPT-Registrierung und sehen eingehende E-Mails samt automatisch erkannten OTP-Codes und Bestätigungslinks. Die Registrierung bei ChatGPT erfolgt manuell auf der offiziellen OpenAI-Seite. Diese App erstellt keine ChatGPT-Konten und umgeht keine Registrierungs- oder Sicherheitsprüfungen.
 
-Die Registrierung bei ChatGPT erfolgt manuell auf der offiziellen OpenAI-Seite. Diese App erstellt keine ChatGPT-Konten und umgeht keine Registrierungs- oder Sicherheitsprüfungen.
+## Lokal starten
 
-## Voraussetzungen
+Voraussetzungen: Node.js 18 oder neuer und ein Mail7-API-Key von https://api.mail7.app.
 
-- Node.js 18 oder neuer
-- Ein Mail7-Konto und ein API-Key: https://api.mail7.app
+1. `.env.example` in `.env` umbenennen.
+2. In `.env` den eigenen `MAIL7_API_KEY` eintragen. `HOST=127.0.0.1` belässt den Server lokal.
+3. Im Projektordner ausführen: `npm start`.
+4. `http://localhost:3000` öffnen.
 
-## Start unter Windows, macOS oder Linux
+Es werden keine zusätzlichen npm-Pakete benötigt.
 
-1. ZIP entpacken und den Projektordner öffnen.
-2. `.env.example` in `.env` umbenennen bzw. kopieren.
-3. In `.env` den eigenen API-Key eintragen:
+## Auf Render veröffentlichen (GitHub + Render)
 
-   ```env
-   MAIL7_API_KEY=m7_DEIN_API_KEY_HIER
-   PORT=3000
-   HOST=127.0.0.1
-   ```
+Das Repository enthält eine `render.yaml`-Datei. Sie konfiguriert einen Node-Web-Service, `npm install`, `npm start`, den Health-Check `/api/health` sowie die Umgebungsvariable `MAIL7_API_KEY` als nicht synchronisiertes Secret.
 
-4. Im Projektordner ein Terminal öffnen und starten:
+1. Das Verzeichnis `mail7-chatgpt-prep` in ein eigenes GitHub-Repository hochladen. **Nicht** `.env` oder `data.json` hochladen; beide stehen in `.gitignore`.
+2. Bei https://render.com anmelden und GitHub verbinden.
+3. In Render **New → Blueprint** wählen und das GitHub-Repository verbinden. Falls Blueprint nicht angeboten wird: **New → Web Service** wählen und die Werte unten manuell eintragen.
+4. Render erkennt `render.yaml`. Beim ersten Einrichten nach `MAIL7_API_KEY` fragen und den Mail7-Key dort als Secret eintragen. Nicht in den Quellcode schreiben.
+5. Deploy starten. Nach erfolgreichem Deploy die von Render angezeigte `https://…onrender.com`-Adresse öffnen.
 
-   ```bash
-   npm start
-   ```
+### Manuelle Render-Einstellungen (falls kein Blueprint verwendet wird)
 
-5. Im Browser öffnen: http://localhost:3000
+- Runtime: `Node`
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Health Check Path: `/api/health`
+- Environment Variable: `MAIL7_API_KEY` = dein Mail7-Key (Secret)
+- Environment Variable: `HOST` = `0.0.0.0`
+- `PORT` nicht selbst festlegen; Render stellt ihn bereit.
 
-Es werden keine npm-Pakete benötigt. Node.js stellt den HTTP-Server und `fetch` bereits bereit.
+Render erwartet, dass der Server auf `0.0.0.0` und dem von Render gesetzten `PORT` lauscht. Der Code macht das standardmäßig. Pushes auf den verbundenen Branch können automatisch neue Deployments auslösen.
+
+## Wichtige Hinweise vor öffentlichem Betrieb
+
+- Der Render-Free-Webservice schläft nach 15 Minuten ohne eingehenden Traffic ein; der nächste Aufruf kann ungefähr eine Minute zum Aufwachen benötigen. Free-Services haben außerdem ein flüchtiges Dateisystem.
+- **Diese Version speichert die Zuordnung der Inboxen in `data.json`.** Auf Render Free kann diese Datei bei Neustarts, Redeployments oder Spin-down verloren gehen. Die Mail7-Inbox selbst kann bei Mail7 weiter existieren, aber Inboxly verliert dann ihre lokale Zuordnung. Für einen zuverlässigen öffentlichen Betrieb muss die Inbox-Zuordnung in einer persistenten Datenbank (z. B. Render Postgres) gespeichert werden; ein Render-Persistent-Disk ist nicht im Free-Webservice enthalten.
+- Die Website ist aktuell ohne Benutzerkonto öffentlich erreichbar. Wer die URL kennt, kann Inboxen über deine Mail7-API erstellen und damit deine Kontingente verbrauchen. Vor einem öffentlichen Launch sind Missbrauchsschutz, Rate-Limits, Datenschutzinformationen und gegebenenfalls Benutzerkonten erforderlich.
+- Der Mail7-API-Key bleibt serverseitig. Niemals in `public/`, HTML, JavaScript oder GitHub eintragen.
+- Nutze temporäre E-Mail-Adressen nur, wenn der jeweilige Dienst sie zulässt. OpenAI kann bestimmte E-Mail-Domains ablehnen oder zusätzliche Prüfungen verlangen.
 
 ## Funktionen
 
 - Mail7-Inbox mit einem Klick erstellen
 - Adresse kopieren
-- Offizielle ChatGPT-Anmeldeseite öffnen: https://chatgpt.com/auth/login
+- Offizielle ChatGPT-Anmeldeseite öffnen
 - Neue E-Mails automatisch alle 8 Sekunden abrufen
 - OTP-Code und Bestätigungslink anzeigen, sofern Mail7 sie erkennt
 - Nachrichtentext lesen
 - Inbox samt E-Mails löschen
-- Lokale Zuordnung der Inboxen in `data.json` speichern
 
-## Sicherheit & Hinweise
+## API-Endpunkte
 
-- Der Mail7-API-Key bleibt serverseitig in `.env` und wird nicht an den Browser ausgeliefert.
-- Der Server bindet standardmäßig nur an `127.0.0.1` und ist damit nur lokal erreichbar.
-- `.env` und `data.json` enthalten vertrauliche Informationen und gehören nicht in öffentliche Repositories.
-- Mail7-Inboxen, die mit API-Key erstellt werden, gehören zum Mail7-Konto und laufen laut Mail7-Dokumentation nicht automatisch ab. Mail7 nennt im Free-Tarif u. a. ein Limit von fünf Inboxen pro Account und 100 empfangene Nachrichten pro Tag. Gelöschte Adressen können 90 Tage lang nicht erneut registriert werden.
-- Die Website speichert keine ChatGPT-Passwörter und fragt diese auch nicht ab.
-- Nutze temporäre E-Mail-Adressen nur, wenn der jeweilige Dienst sie zulässt. OpenAI kann bestimmte E-Mail-Domains ablehnen oder zusätzliche Prüfungen verlangen.
-
-## API-Überblick
-
-Der lokale Node-Server stellt `/api/health`, `/api/inboxes`, `/api/inboxes/:id/messages` und `/api/inboxes/:id/messages/:messageId` bereit. Er übersetzt die Aufrufe in Mail7-API-Anfragen und gibt nur die für das Frontend erforderlichen Daten zurück.
+`/api/health`, `/api/inboxes`, `/api/inboxes/:id/messages` und `/api/inboxes/:id/messages/:messageId`.
